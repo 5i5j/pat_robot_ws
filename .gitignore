@@ -1,0 +1,31 @@
+# ROS 2 build artifacts
+build/
+install/
+log/
+
+*.gv
+*.pdf
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+
+*.o
+*.obj
+*.so
+*.a
+*.lib
+
+# System files
+.DS_Store
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+.env
+fastdds_config.xml.bak

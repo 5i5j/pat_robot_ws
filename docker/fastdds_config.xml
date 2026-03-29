@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<profiles xmlns="http://www.eprosima.com/XMLSchemas/fastrtps_profiles">
+    <transport_descriptors>
+        <!-- High-bandwidth UDP Transport for Local Loopback (Loopback 强制高带宽 UDP) -->
+        <transport_descriptor>
+            <transport_id>udp_transport</transport_id>
+            <type>UDPv4</type>
+            <!-- Matching your original 16MB buffer for high-res camera streams (匹配你原始的 16MB 缓冲区) -->
+            <sendBufferSize>16777216</sendBufferSize>
+            <receiveBufferSize>16777216</receiveBufferSize>
+            <non_blocking_send>true</non_blocking_send>
+            <!-- UDP packets are physically limited to ~64KB. -->
+            <maxMessageSize>65000</maxMessageSize>
+            <interfaceWhiteList>
+                <address>127.0.0.1</address>
+            </interfaceWhiteList>
+        </transport_descriptor>
+
+        <!-- Shared Memory Transport (Kept but use with caution regarding permissions) -->
+        <transport_descriptor>
+            <transport_id>shm_transport</transport_id>
+            <type>SHM</type>
+            <maxMessageSize>16777216</maxMessageSize>
+            <!-- segment_size must be >= maxMessageSize -->
+            <segment_size>33554432</segment_size>
+        </transport_descriptor>
+    </transport_descriptors>
+
+    <participant profile_name="participant_profile" is_default_profile="true">
+        <rtps>
+            <!-- Builtin transports handle the initial handshake -->
+            <useBuiltinTransports>true</useBuiltinTransports>
+            <userTransports>
+                <transport_id>udp_transport</transport_id>
+                <transport_id>shm_transport</transport_id>
+            </userTransports>
+
+            <!-- Enforce message size at the RTPS level (在 RTPS 层强制执行消息大小) -->
+            <propertiesPolicy>
+                <properties>
+                    <property>
+                        <name>fastdds.max_message_size</name>
+                        <value>16777216</value>
+                    </property>
+                </properties>
+            </propertiesPolicy>
+            
+            <!-- Explicitly bind discovery to localhost (将发现机制显式绑定到本地回环) -->
+            <builtin>
+                <metatrafficUnicastLocatorList>
+                    <locator>
+                        <udpv4>
+                            <address>127.0.0.1</address>
+                        </udpv4>
+                    </locator>
+                </metatrafficUnicastLocatorList>
+            </builtin>
+        </rtps>
+    </participant>
+</profiles>

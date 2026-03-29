@@ -1,0 +1,58 @@
+services:
+  pat_robot:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    container_name: pat_robot_container
+    # Use host network to simplify communication (使用主机网络简化通信)
+    network_mode: host
+    # Shared Memory access (共享内存访问)
+    ipc: host
+    shm_size: '512mb'
+    privileged: true
+    environment:
+      - ROS_DOMAIN_ID=22
+      - DISPLAY=${DISPLAY}
+      - STREAM_SDK_LOG_ENABLE=true
+      - RMW_IMPLEMENTATION=rmw_fastrtps_cpp
+      
+      # 1. COMPLETELY DISABLE XML (彻底禁用 XML 注入)
+      - RMW_FASTRTPS_USE_QOS_FROM_XML=0
+      - FASTRTPS_DEFAULT_PROFILES_FILE=
+      
+      # 2. DISABLE SHARED MEMORY (禁用共享内存，规避权限死锁)
+      - FASTRTPS_USE_SHM=0
+      
+      # 3. FORCE SIMPLE UDP ON LOCALHOST (强制在本地回环上使用简单 UDP)
+      - ROS_LOCALHOST_ONLY=1
+      
+      # 4. FORCE DISCOVERY THROUGH LOOPBACK (通过回环接口强制发现)
+      - FASTRTPS_BUILTIN_TRANSPORTS=UDPv4
+      
+    volumes:
+      - /dev:/dev
+      - /dev/bus/usb:/dev/bus/usb
+      - /run/udev:/run/udev:ro
+      - /sys:/sys:rw
+      - /etc/udev/rules.d:/etc/udev/rules.d:ro
+      - /home/tim/pat_robot_ws/src:/ros2_ws/src
+      - /home/tim/pat_robot_ws/scripts:/ros2_ws/scripts
+      - /home/tim/pat_robot_ws/docker:/ros2_ws/docker
+      - /home/tim/pat_robot_ws/launch:/ros2_ws/launch
+      - /home/tim/pat_robot_ws/install:/ros2_ws/install
+      - /home/tim/pat_robot_ws/build:/ros2_ws/build
+    devices:
+      - "/dev/i2c-7:/dev/i2c-7"
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+      nofile:
+        soft: 65536
+        hard: 65536
+    working_dir: /ros2_ws
+    stdin_open: true
+    tty: true
+    restart: always
+    # Clean start command (启动前清除任何可能干扰的 DDS 环境变量)
+    command: /bin/bash -c "export FASTRTPS_DEFAULT_PROFILES_FILE='' && /bin/bash /ros2_ws/scripts/setup_camera.sh"
